@@ -142,8 +142,8 @@ pub fn update_cargo_toml_version(path: &Path, target: &UpdateTarget) -> Result<S
 
   fs::write(path, doc.to_string()).context(format!("Cannot write {}", path.display()))?;
 
-  // Let Cargo update workspace packages and lockfile references without upgrading
-  // dependencies.
+  // Let Cargo update workspace packages and lockfile references without
+  // upgrading dependencies.
   if path.with_file_name("Cargo.lock").exists() {
     let result = (|| -> Result<()> {
       let output = Command::new("cargo")
@@ -566,8 +566,8 @@ fn commit_updated_paths(paths: &[PathBuf], commit_message: &str) -> Result<()> {
   options.include_untracked(false).recurse_untracked_dirs(false);
   let statuses = repo.statuses(Some(&mut options)).context("Failed to read git status")?;
 
-  // Preserve the existing auto-commit behavior: include all tracked dirty files,
-  // not only the version files explicitly touched by this command.
+  // Preserve the existing auto-commit behavior: include all tracked dirty
+  // files, not only the version files explicitly touched by this command.
   for entry in statuses.iter() {
     let Some(path) = entry.path() else {
       continue;

@@ -46,7 +46,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
       - name: Restore cached dependencies
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/registry
@@ -66,6 +66,7 @@ jobs:
       - name: Build executable
         shell: bash
         run: |
+          cargo fetch --locked
           ".cambi-bootstrap/${{ matrix.bootstrap }}" update "${{ inputs.version }}"
           cargo build --release
       - name: Upload executable
@@ -118,6 +119,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - name: Create release
         run: |
+          cargo fetch --locked
           /tmp/cambi-bootstrap/cambi-linux update -l "${{ inputs.version }}"
       - name: Publish on crates.io
         run: |
