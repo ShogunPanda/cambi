@@ -51,7 +51,30 @@ fn collect_releasable_commits_filters_chore_and_ignored() {
   ];
 
   let filter = CommitFilter::new(&["^wip: .+$".to_string()]).expect("regex");
-  let kept = collect_releasable_commits(commits, &filter);
+  let kept = collect_releasable_commits(commits, &filter, false);
   assert_eq!(kept.len(), 1);
   assert_eq!(kept[0].subject, "feat: add");
+}
+
+#[test]
+fn collect_releasable_commits_can_include_ignored_commits() {
+  let commits = [
+    "chore: clean",
+    "chore!: drop support",
+    "wip: temp",
+    "Merge branch 'feature'",
+  ]
+  .into_iter()
+  .map(|subject| {
+    GitCommit {
+      subject: subject.to_string(),
+      body: String::new(),
+      time: 1,
+    }
+  })
+  .collect();
+
+  let filter = CommitFilter::new(&["^wip: .+$".to_string()]).expect("regex");
+  let kept = collect_releasable_commits(commits, &filter, true);
+  assert_eq!(kept.len(), 4);
 }

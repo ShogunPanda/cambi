@@ -889,6 +889,7 @@ pub fn execute_update(update_args: &UpdateArgs, config: &EffectiveConfig) -> Res
     let changelog_args = ChangelogArgs {
       target: Some(target_version.clone()),
       rebuild: false,
+      include_ignore_patterns: update_args.include_ignore_patterns,
       commit: false,
       commit_message: None,
       dry_run: update_args.dry_run,

@@ -76,6 +76,55 @@ fn changelog_conflicts_are_enforced() {
 }
 
 #[test]
+fn include_ignore_patterns_defaults_to_false_and_can_be_enabled() {
+  for include in [false, true] {
+    for command in ["changelog", "release", "update"] {
+      let mut flags = vec!["cambi", command];
+      if command == "update" {
+        flags.push("--changelog");
+      }
+      if include {
+        flags.push("--include-ignore-patterns");
+      }
+
+      let args = Args::parse_from(flags);
+      let enabled = match args.command {
+        Command::Changelog(args) => args.include_ignore_patterns,
+        Command::Release(args) => args.include_ignore_patterns,
+        Command::Update(args) => args.include_ignore_patterns,
+        _ => panic!("expected a command that generates notes"),
+      };
+      assert_eq!(enabled, include);
+    }
+  }
+}
+
+#[test]
+fn update_include_ignore_patterns_requires_changelog() {
+  assert!(Args::try_parse_from(["cambi", "update", "--include-ignore-patterns"]).is_err());
+  assert!(Args::try_parse_from(["cambi", "update", "-i"]).is_err());
+}
+
+#[test]
+fn include_ignore_patterns_short_flag_is_parsed() {
+  for command in ["changelog", "release", "update"] {
+    let mut flags = vec!["cambi", command, "-i"];
+    if command == "update" {
+      flags.push("--changelog");
+    }
+
+    let args = Args::parse_from(flags);
+    let enabled = match args.command {
+      Command::Changelog(args) => args.include_ignore_patterns,
+      Command::Release(args) => args.include_ignore_patterns,
+      Command::Update(args) => args.include_ignore_patterns,
+      _ => panic!("expected a command that generates notes"),
+    };
+    assert!(enabled);
+  }
+}
+
+#[test]
 fn changelog_dry_run_allows_commit_for_logging() {
   let args = Args::parse_from(["cambi", "changelog", "--commit", "--dry-run"]);
 

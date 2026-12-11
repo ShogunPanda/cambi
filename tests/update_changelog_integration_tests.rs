@@ -17,6 +17,32 @@ fn run_update(repo: &std::path::Path) {
 }
 
 #[test]
+fn update_changelog_can_include_chore_and_configured_ignored_commits() {
+  let repo = init_repo();
+  seed_single_file_repo(&repo, "version", "0.1.0\n");
+  fs::write(repo.path().join("cambi.yml"), "ignore_patterns:\n  - '^docs:'\n").expect("write config");
+  commit_with_date(repo.path(), "docs: update guide", "2026-02-22T10:00:00Z");
+
+  fs::write(repo.path().join("a.txt"), "cleanup").expect("write chore file");
+  commit_with_date(repo.path(), "chore: update dependencies", "2026-02-23T10:00:00Z");
+
+  let mut cmd = Command::new(assert_cmd::cargo::cargo_bin!("cambi"));
+  cmd
+    .current_dir(repo.path())
+    .args(["update", "--changelog", "--include-ignore-patterns"]);
+  cmd.assert().success();
+
+  let changelog = fs::read_to_string(repo.path().join("CHANGELOG.md")).expect("read changelog");
+  assert!(changelog.contains("/ 0.1.1"));
+  assert!(changelog.contains("- chore: update dependencies"));
+  assert!(changelog.contains("- docs: update guide"));
+  assert_eq!(
+    fs::read_to_string(repo.path().join("version")).expect("read version"),
+    "0.1.1\n"
+  );
+}
+
+#[test]
 fn updates_package_json_version() {
   let repo = init_repo();
   seed_single_file_repo(

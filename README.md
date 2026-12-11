@@ -129,6 +129,7 @@ Options:
 
 - `-f, --from-tag <FROM_TAG>`: override start tag instead of auto-detecting latest version tag
 - `-l, --changelog`: update `CHANGELOG.md` before updating the version file
+- `-i, --include-ignore-patterns`: include `chore` commits and otherwise ignored commits in the changelog (requires `--changelog`; does not change version detection)
 - `-o, --commit`: commit all tracked changes and updated release files
 - `-m, --commit-message <MESSAGE>`: custom commit message (requires `--commit`)
 - `-t, --tag`: create a git tag for the updated version (requires `--commit`)
@@ -196,12 +197,14 @@ cambi c --dry-run
 cambi changelog --commit
 cambi changelog --commit --commit-message "chore: update release notes"
 cambi changelog --rebuild
+cambi changelog --rebuild --include-ignore-patterns
 ```
 
 Options:
 
 - positional `<TARGET>`: explicit changelog target (`major`, `minor`, `patch`, `1.2.3`, `v1.2.3`) overriding inferred bump (conflicts with `--rebuild`)
 - `-r, --rebuild`: regenerate `CHANGELOG.md` from the first commit
+- `-i, --include-ignore-patterns`: include `chore` commits and otherwise ignored commits
 - `-o, --commit`: auto-commit if `CHANGELOG.md` is the only changed file
 - `-m, --commit-message <MESSAGE>`: custom commit message (requires `--commit`)
 - `-d, --dry-run`: preview changes without writing files
@@ -209,6 +212,13 @@ Options:
 - `-p, --tag-pattern <TAG_PATTERN>`
 - `-v, --verbose`
 - `-h, --help`
+
+By default, changelog notes exclude `chore` commits, merge commits, and commits matching `ignore_patterns`.
+Use `--include-ignore-patterns` to include all of them. Included pending commits also participate in changelog
+version detection.
+
+Rebuild keeps a section for every matching SemVer tag, even when no visible notes remain. Such sections contain
+`- No user-facing changes.` and use the tagged commit's date. Ignored pending commits do not create a new section.
 
 #### `release` (`r`)
 
@@ -227,6 +237,7 @@ Options:
 
 - `-r, --rebuild`: delete/recreate releases from scratch
 - `-n, --notes-only`: print only the notes that would be used for the release body
+- `-i, --include-ignore-patterns`: include `chore` commits and otherwise ignored commits in release notes
 - `-t, --token <TOKEN>`: override GitHub token
 - `-o, --owner <OWNER>`: override GitHub owner/organization
 - `-u, --repo <REPO>`: override GitHub repository

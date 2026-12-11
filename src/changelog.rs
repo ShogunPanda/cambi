@@ -202,12 +202,23 @@ pub fn with_prepended_section(existing: &str, section_markdown: &str) -> String 
   format!("{section_markdown}\n\n{existing}\n")
 }
 
-pub fn collect_releasable_commits(mut commits: Vec<GitCommit>, filter: &CommitFilter) -> Vec<GitCommit> {
-  commits.retain(|commit| !filter.is_ignored(&commit.subject) && !commit.subject.starts_with("chore"));
+pub fn collect_releasable_commits(
+  mut commits: Vec<GitCommit>,
+  filter: &CommitFilter,
+  include_ignore_patterns: bool,
+) -> Vec<GitCommit> {
+  commits.retain(|commit| {
+    include_ignore_patterns || (!filter.is_ignored(&commit.subject) && !commit.subject.starts_with("chore"))
+  });
   commits
 }
 
-fn render_tag_history_sections(tags: &[GitTag], filter: &CommitFilter, template: Option<&str>) -> Result<Vec<String>> {
+fn render_tag_history_sections(
+  tags: &[GitTag],
+  filter: &CommitFilter,
+  template: Option<&str>,
+  include_ignore_patterns: bool,
+) -> Result<Vec<String>> {
   let mut historical = Vec::new();
   let mut previous_tag_name: Option<String> = None;
 
@@ -215,22 +226,29 @@ fn render_tag_history_sections(tags: &[GitTag], filter: &CommitFilter, template:
     let commits = collect_releasable_commits(
       read_commits_between_tags(previous_tag_name.as_deref(), &tag.name)?,
       filter,
+      include_ignore_patterns,
     );
 
-    if !commits.is_empty() {
+    if let Some(version) = normalize_tag_version(&tag.name) {
       let mut commits = commits;
       apply_default_sorting(&mut commits);
 
-      if let Some(version) = normalize_tag_version(&tag.name) {
-        let date = format_date(commits.first().map(|commit| commit.time).unwrap_or(tag.time));
-        let section = ChangelogSection {
-          date,
-          version: version.to_string(),
-          commits: commits.into_iter().map(|commit| commit.subject).collect::<Vec<_>>(),
-        };
+      let date = format_date(commits.first().map(|commit| commit.time).unwrap_or(tag.time));
+      let mut subjects = commits.into_iter().map(|commit| commit.subject).collect::<Vec<_>>();
 
-        historical.push(render_section(&section, template));
+      // Published versions remain in the history even when all their notes are
+      // filtered.
+      if subjects.is_empty() {
+        subjects.push("No user-facing changes.".to_string());
       }
+
+      let section = ChangelogSection {
+        date,
+        version: version.to_string(),
+        commits: subjects,
+      };
+
+      historical.push(render_section(&section, template));
     }
 
     previous_tag_name = Some(tag.name.clone());
@@ -239,12 +257,21 @@ fn render_tag_history_sections(tags: &[GitTag], filter: &CommitFilter, template:
   Ok(historical)
 }
 
-fn build_rebuild_output(config: &EffectiveConfig, filter: &CommitFilter, template: Option<&str>) -> Result<String> {
+fn build_rebuild_output(
+  config: &EffectiveConfig,
+  filter: &CommitFilter,
+  template: Option<&str>,
+  include_ignore_patterns: bool,
+) -> Result<String> {
   let tags = read_tags(&config.tag_pattern)?;
-  let historical = render_tag_history_sections(&tags, filter, template)?;
+  let historical = render_tag_history_sections(&tags, filter, template, include_ignore_patterns)?;
   let latest_version = tags.first().and_then(|tag| normalize_tag_version(&tag.name));
 
-  let mut pending_commits = collect_releasable_commits(read_commits(None, &config.tag_pattern)?, filter);
+  let mut pending_commits = collect_releasable_commits(
+    read_commits(None, &config.tag_pattern)?,
+    filter,
+    include_ignore_patterns,
+  );
   let mut sections = Vec::new();
 
   if !pending_commits.is_empty() {
@@ -289,7 +316,7 @@ pub fn execute_changelog_command(changelog_args: &ChangelogArgs, config: &Effect
   let changelog_path = Path::new("CHANGELOG.md");
 
   if changelog_args.rebuild {
-    let output = build_rebuild_output(config, &filter, template)?;
+    let output = build_rebuild_output(config, &filter, template, changelog_args.include_ignore_patterns)?;
 
     if changelog_args.dry_run {
       println!("{output}");
@@ -318,7 +345,11 @@ pub fn execute_changelog_command(changelog_args: &ChangelogArgs, config: &Effect
 
   let tags = read_tags(&config.tag_pattern)?;
   let latest_version = tags.first().and_then(|tag| normalize_tag_version(&tag.name));
-  let commits = collect_releasable_commits(read_commits(None, &config.tag_pattern)?, &filter);
+  let commits = collect_releasable_commits(
+    read_commits(None, &config.tag_pattern)?,
+    &filter,
+    changelog_args.include_ignore_patterns,
+  );
 
   let bump = commits
     .iter()

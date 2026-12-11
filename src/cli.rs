@@ -30,6 +30,11 @@ pub struct UpdateArgs {
   #[arg(long, short = 'l')]
   pub changelog: bool,
 
+  /// Include chore commits and commits matching ignore patterns in the
+  /// changelog.
+  #[arg(long, short = 'i', requires = "changelog")]
+  pub include_ignore_patterns: bool,
+
   /// Auto-commit updated version file.
   #[arg(long, short = 'o')]
   pub commit: bool,
@@ -77,6 +82,10 @@ pub struct ChangelogArgs {
   #[arg(long, short = 'r')]
   pub rebuild: bool,
 
+  /// Include chore commits and commits matching ignore patterns.
+  #[arg(long, short = 'i')]
+  pub include_ignore_patterns: bool,
+
   /// Auto-commit if CHANGELOG.md is the only changed file.
   #[arg(long, short = 'o')]
   pub commit: bool,
@@ -100,6 +109,11 @@ pub struct ReleaseArgs {
   /// Delete/recreate releases from scratch.
   #[arg(long, short = 'r', conflicts_with = "notes_only")]
   pub rebuild: bool,
+
+  /// Include chore commits and commits matching ignore patterns in release
+  /// notes.
+  #[arg(long, short = 'i')]
+  pub include_ignore_patterns: bool,
 
   /// Print only the notes that would be used for the release body.
   #[arg(

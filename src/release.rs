@@ -109,7 +109,11 @@ pub fn render_release_body(commits: &[String]) -> String {
     .join("\n")
 }
 
-fn build_release_candidates(tags: &[GitTag], filter: &CommitFilter) -> Result<Vec<ReleaseCandidate>> {
+fn build_release_candidates(
+  tags: &[GitTag],
+  filter: &CommitFilter,
+  include_ignore_patterns: bool,
+) -> Result<Vec<ReleaseCandidate>> {
   let mut previous_tag_name: Option<String> = None;
   let mut candidates = Vec::new();
 
@@ -117,6 +121,7 @@ fn build_release_candidates(tags: &[GitTag], filter: &CommitFilter) -> Result<Ve
     let mut commits = collect_releasable_commits(
       read_commits_between_tags(previous_tag_name.as_deref(), &tag.name)?,
       filter,
+      include_ignore_patterns,
     );
     apply_default_sorting(&mut commits);
 
@@ -134,13 +139,21 @@ fn build_release_candidates(tags: &[GitTag], filter: &CommitFilter) -> Result<Ve
   Ok(candidates)
 }
 
-fn build_latest_release_candidate(tags: &[GitTag], filter: &CommitFilter) -> Result<ReleaseCandidate> {
+fn build_latest_release_candidate(
+  tags: &[GitTag],
+  filter: &CommitFilter,
+  include_ignore_patterns: bool,
+) -> Result<ReleaseCandidate> {
   let latest_tag = tags
     .first()
     .ok_or(anyhow!("No release candidates produced from git tags"))?;
   let previous_tag = tags.get(1).map(|tag| tag.name.as_str());
 
-  let mut commits = collect_releasable_commits(read_commits_between_tags(previous_tag, &latest_tag.name)?, filter);
+  let mut commits = collect_releasable_commits(
+    read_commits_between_tags(previous_tag, &latest_tag.name)?,
+    filter,
+    include_ignore_patterns,
+  );
   apply_default_sorting(&mut commits);
 
   let subjects = commits.into_iter().map(|commit| commit.subject).collect::<Vec<_>>();
@@ -296,7 +309,7 @@ fn resolve_target_candidates(args: &ReleaseArgs, config: &EffectiveConfig) -> Re
   if args.rebuild {
     let tags = read_required_tags(&config.tag_pattern)?;
     let filter = CommitFilter::new(&config.ignore_patterns)?;
-    return build_release_candidates(&tags, &filter);
+    return build_release_candidates(&tags, &filter, args.include_ignore_patterns);
   }
 
   if let Some(target) = args.target.as_deref() {
@@ -307,7 +320,7 @@ fn resolve_target_candidates(args: &ReleaseArgs, config: &EffectiveConfig) -> Re
     if matches!(normalized_target.as_str(), "major" | "minor" | "patch" | "path") {
       let tags = read_required_tags(&config.tag_pattern)?;
       let filter = CommitFilter::new(&config.ignore_patterns)?;
-      let mut candidate = build_latest_release_candidate(&tags, &filter)?;
+      let mut candidate = build_latest_release_candidate(&tags, &filter, args.include_ignore_patterns)?;
       let target_version = resolve_release_target(&candidate.title, Some(target))?;
       candidate.title = target_version.clone();
       candidate.tag_name = release_tag(&target_version);
@@ -327,7 +340,11 @@ fn resolve_target_candidates(args: &ReleaseArgs, config: &EffectiveConfig) -> Re
 
   let tags = read_required_tags(&config.tag_pattern)?;
   let filter = CommitFilter::new(&config.ignore_patterns)?;
-  Ok(vec![build_latest_release_candidate(&tags, &filter)?])
+  Ok(vec![build_latest_release_candidate(
+    &tags,
+    &filter,
+    args.include_ignore_patterns,
+  )?])
 }
 
 pub fn execute_release_command(args: &ReleaseArgs, config: &EffectiveConfig) -> Result<()> {

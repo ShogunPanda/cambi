@@ -49,15 +49,17 @@ fn changelog_commit_verbose_skips_when_multiple_files_changed() {
 }
 
 #[test]
-fn changelog_rebuild_without_sections_outputs_empty() {
+fn changelog_rebuild_preserves_tag_without_visible_notes() {
   let repo = create_repo();
-  // history has only chore init under v0.1.0
 
   let mut cmd = Command::new(assert_cmd::cargo::cargo_bin!("cambi"));
   cmd
     .current_dir(repo.path())
     .args(["changelog", "--rebuild", "--dry-run"]);
-  cmd.assert().success().stdout("\n");
+  cmd
+    .assert()
+    .success()
+    .stdout("### 2026-01-01 / 0.1.0\n\n- No user-facing changes.\n\n");
 }
 
 #[test]

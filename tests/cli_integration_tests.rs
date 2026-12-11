@@ -81,6 +81,31 @@ fn release_notes_only_filters_non_releasable_commits() {
 }
 
 #[test]
+fn release_notes_only_can_include_chore_and_configured_ignored_commits() {
+  let repo = create_repo();
+  fs::write(repo.path().join("cambi.yml"), "ignore_patterns:\n  - '^docs:'\n").expect("write config");
+  commit_with_date(repo.path(), "docs: update guide", "2026-02-22T10:00:00Z");
+
+  fs::write(repo.path().join("src/lib.rs"), "pub fn a() { println!(\"chore\"); }\n").expect("write chore file");
+  commit_with_date(repo.path(), "chore: update dependencies", "2026-02-23T10:00:00Z");
+  git(repo.path(), &["tag", "v0.1.1"]);
+
+  let mut cmd = Command::new(assert_cmd::cargo::cargo_bin!("cambi"));
+  cmd.current_dir(repo.path()).args(["release", "--notes-only"]);
+  cmd.assert().success().stdout("- No notable changes.\n");
+
+  let mut cmd = Command::new(assert_cmd::cargo::cargo_bin!("cambi"));
+  cmd
+    .current_dir(repo.path())
+    .args(["release", "--notes-only", "--include-ignore-patterns"]);
+  cmd
+    .assert()
+    .success()
+    .stdout(predicate::str::contains("- chore: update dependencies"))
+    .stdout(predicate::str::contains("- docs: update guide"));
+}
+
+#[test]
 fn release_notes_only_conflicts_with_rebuild() {
   let repo = create_repo();
 
