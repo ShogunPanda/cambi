@@ -1,3 +1,7 @@
+### 2026-12-11 / 0.8.0
+
+- feat(changelog): Added an option to include ignored commits in release notes.
+
 ### 2026-11-12 / 0.7.0
 
 - feat: Added support for Cargo workspaces.
