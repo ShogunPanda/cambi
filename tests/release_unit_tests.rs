@@ -18,6 +18,18 @@ fn parse_github_repo_from_url_handles_formats() {
     Some(("org".to_string(), "repo".to_string()))
   );
   assert_eq!(parse_github_repo_from_url("https://example.com/org/repo"), None);
+
+  for url in [
+    "https://github.com/org/my.repo.git",
+    "https://github.com/org/my.repo/",
+    "git@github.com:org/my.repo.git",
+    "ssh://git@github.com/org/my.repo.git",
+  ] {
+    assert_eq!(
+      parse_github_repo_from_url(url),
+      Some(("org".to_string(), "my.repo".to_string()))
+    );
+  }
 }
 
 #[test]

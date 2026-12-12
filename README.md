@@ -253,6 +253,8 @@ Notes:
 - release tags are `v`-prefixed (for example `v1.2.3`)
 - release title omits `v` (for example `1.2.3`)
 - `-n, --notes-only` conflicts with `--rebuild`, `--dry-run`, `--token`, `--owner`, `--repo`
+- GitHub owner/repository detection checks explicit configuration first, then `Cargo.toml`, `package.json`,
+  and finally the Git `origin` remote (HTTPS or SSH).
 
 ## Configuration
 

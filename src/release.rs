@@ -1,6 +1,7 @@
 use std::{collections::HashSet, fs, path::Path};
 
 use anyhow::{Context, Result, anyhow};
+use git2::Repository;
 use regex::Regex;
 use semver::Version;
 use serde::{Deserialize, Serialize};
@@ -40,7 +41,7 @@ struct ReleasePayload {
 }
 
 pub fn parse_github_repo_from_url(url: &str) -> Option<(String, String)> {
-  let re = Regex::new(r"github\.com[:/](?P<owner>[^/]+)/(?P<repo>[^/.]+)(?:\.git)?/?$")
+  let re = Regex::new(r"github\.com[:/](?P<owner>[^/]+)/(?P<repo>[^/]+?)(?:\.git)?/?$")
     .expect("github repository regex must compile");
   let captures = re.captures(url)?;
   let owner = captures.name("owner")?.as_str().to_string();
@@ -83,6 +84,12 @@ fn detect_owner_repo_from_files() -> Option<(String, String)> {
   }
 
   None
+}
+
+fn detect_owner_repo_from_origin() -> Option<(String, String)> {
+  let repository = Repository::discover(".").ok()?;
+  let origin = repository.find_remote("origin").ok()?;
+  parse_github_repo_from_url(origin.url()?)
 }
 
 pub fn normalize_release_version(version: &str) -> String {
@@ -285,9 +292,11 @@ fn resolve_owner_repo(config: &EffectiveConfig) -> Result<(String, String)> {
     return Ok((owner, repo));
   }
 
-  detect_owner_repo_from_files().ok_or(anyhow!(
-    "Cannot determine GitHub owner/repo. Set CAMBI_OWNER and CAMBI_REPO, or use --owner/--repo."
-  ))
+  detect_owner_repo_from_files()
+    .or_else(detect_owner_repo_from_origin)
+    .ok_or(anyhow!(
+      "Cannot determine GitHub owner/repo. Set CAMBI_OWNER and CAMBI_REPO, or use --owner/--repo."
+    ))
 }
 
 fn resolve_token(config: &EffectiveConfig) -> Result<String> {
