@@ -1,3 +1,7 @@
+### 2026-12-12 / 0.8.1
+
+- feat(release): Detect GitHub repository from origin remote.
+
 ### 2026-12-11 / 0.8.0
 
 - feat(changelog): Added an option to include ignored commits in release notes.
